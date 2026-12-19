@@ -1,0 +1,648 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HeartGuard AI | تشخیص هوشمند آریتمی</title>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Tahoma, Arial, sans-serif;
+}
+
+body {
+    background: #081522;
+    color: #e8f1f7;
+    min-height: 100vh;
+}
+
+header {
+    padding: 22px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #203747;
+    background: #0c1d2b;
+}
+
+.logo {
+    color: #42e6d0;
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.logo span {
+    color: white;
+}
+
+.header-label {
+    color: #9eb4c3;
+    font-size: 13px;
+}
+
+.container {
+    max-width: 1050px;
+    margin: 45px auto;
+    padding: 0 20px;
+}
+
+.hero {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.hero h1 {
+    font-size: 30px;
+    margin-bottom: 14px;
+}
+
+.hero h1 span {
+    color: #42e6d0;
+}
+
+.hero p {
+    color: #9eb4c3;
+    line-height: 2;
+    font-size: 14px;
+}
+
+.status {
+    display: inline-block;
+    margin-top: 18px;
+    padding: 9px 16px;
+    border-radius: 30px;
+    background: #123a3a;
+    color: #42e6d0;
+    font-size: 12px;
+}
+
+.panel {
+    background: #102536;
+    border: 1px solid #234255;
+    border-radius: 18px;
+    padding: 28px;
+}
+
+.panel h2 {
+    font-size: 19px;
+    margin-bottom: 25px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.field label {
+    display: block;
+    margin-bottom: 9px;
+    font-size: 13px;
+    color: #c4d5df;
+}
+
+.field input {
+    width: 100%;
+    padding: 14px;
+    border-radius: 9px;
+    border: 1px solid #315166;
+    background: #091b29;
+    color: white;
+    outline: none;
+    font-size: 14px;
+}
+
+.field input:focus {
+    border-color: #42e6d0;
+}
+
+.range {
+    color: #7e9aaa;
+    font-size: 11px;
+    margin-top: 7px;
+}
+
+.actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+}
+
+button {
+    border: none;
+    padding: 14px 22px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.predict {
+    background: #42e6d0;
+    color: #08202a;
+    flex: 1;
+}
+
+.sample {
+    background: #244255;
+    color: white;
+}
+
+button:hover {
+    opacity: .88;
+}
+
+.result {
+    display: none;
+    margin-top: 25px;
+    padding: 25px;
+    border-radius: 13px;
+    background: #0a1c2a;
+    border: 1px solid #315166;
+}
+
+.result h2 {
+    margin-bottom: 15px;
+}
+
+.result-title {
+    font-size: 21px;
+    color: #42e6d0;
+    margin-bottom: 12px;
+}
+
+.probability {
+    margin-top: 20px;
+}
+
+.probability p {
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.bar {
+    height: 10px;
+    border-radius: 10px;
+    background: #203747;
+    overflow: hidden;
+}
+
+.fill {
+    height: 100%;
+    width: 0;
+    border-radius: 10px;
+    transition: width .5s;
+    background: #42e6d0;
+}
+
+#arrhythmiaBar {
+    background: #ff8a75;
+}
+
+.disclaimer {
+    color: #849baa;
+    font-size: 11px;
+    line-height: 2;
+    margin-top: 22px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #718b9c;
+    font-size: 12px;
+}
+
+@media(max-width:650px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hero h1 {
+        font-size: 23px;
+    }
+
+    header {
+        padding: 18px;
+    }
+
+    .panel {
+        padding: 20px;
+    }
+}
+
+.model-info {
+    margin-top: 28px;
+    background: #102536;
+    border: 1px solid #234255;
+    border-radius: 18px;
+    padding: 28px;
+}
+
+.model-info h2 {
+    font-size: 19px;
+    margin-bottom: 20px;
+}
+
+.model-description {
+    color: #9eb4c3;
+    font-size: 13px;
+    line-height: 2;
+    margin-bottom: 20px;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.metric-card {
+    background: #091b29;
+    border: 1px solid #234255;
+    padding: 17px;
+    border-radius: 12px;
+}
+
+.metric-card span {
+    display: block;
+    color: #9eb4c3;
+    font-size: 12px;
+    margin-bottom: 10px;
+}
+
+.metric-card strong {
+    color: #42e6d0;
+    font-size: 21px;
+}
+
+.model-info table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+.model-info th,
+.model-info td {
+    padding: 13px 8px;
+    border-bottom: 1px solid #234255;
+}
+
+.model-info th {
+    color: #42e6d0;
+}
+
+.matrix-good {
+    color: #42e6d0;
+    font-weight: bold;
+}
+
+.matrix-bad {
+    color: #ff987f;
+    font-weight: bold;
+}
+
+@media(max-width:650px) {
+    .metrics-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .model-info {
+        padding: 18px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">HeartGuard <span>AI</span></div>
+    <div class="header-label">سامانه تحلیل هوشمند قلب</div>
+</header>
+
+<div class="container">
+
+    <section class="hero">
+        <h1>تشخیص هوشمند <span>آریتمی قلبی</span></h1>
+        <p>
+            تحلیل داده‌های ورودی با استفاده از الگوریتم یادگیری ماشین
+            و مدل آموزش‌دیده هوش مصنوعی
+        </p>
+        <div class="status" id="modelStatus">در حال بارگذاری مدل هوش مصنوعی...</div>
+    </section>
+
+    <section class="panel">
+        <h2>اطلاعات بیمار را وارد کنید</h2>
+
+        <div class="form-grid">
+
+            <div class="field">
+                <label>فاصله QT</label>
+                <input type="number" id="qt_interval" step="any" placeholder="مثلاً 420">
+                <div class="range">بازه داده: 350 تا 480</div>
+            </div>
+
+            <div class="field">
+                <label>وارونگی موج T</label>
+                <input type="number" id="t_wave_inversion" step="any" placeholder="مثلاً 0.5">
+                <div class="range">بازه داده: 0 تا 1</div>
+            </div>
+
+            <div class="field">
+                <label>نسبت LF/HF</label>
+                <input type="number" id="lf_hf_ratio" step="any" placeholder="مثلاً 1.8">
+                <div class="range">بازه داده: 0.5 تا 3</div>
+            </div>
+
+            <div class="field">
+                <label>دامنه موج P</label>
+                <input type="number" id="p_wave_amplitude" step="any" placeholder="مثلاً 0.16">
+                <div class="range">بازه داده: 0.05 تا 0.3</div>
+            </div>
+
+            <div class="field">
+                <label>فشار خون دیاستولیک</label>
+                <input type="number" id="blood_pressure_dia" step="any" placeholder="مثلاً 0.33">
+                <div class="range">بازه داده: 0.000152 تا 1.827543</div>
+            </div>
+
+            <div class="field">
+                <label>بالا رفتگی قطعه ST</label>
+                <input type="number" id="st_elevation" step="any" placeholder="مثلاً 0.1">
+                <div class="range">بازه داده: 0.000012 تا 0.4</div>
+            </div>
+
+        </div>
+
+        <div class="actions">
+            <button class="predict" onclick="predict()">تحلیل اطلاعات و پیش‌بینی</button>
+            <button class="sample" onclick="fillSample()">اطلاعات نمونه</button>
+        </div>
+
+        <div class="result" id="result">
+            <h2>نتیجه تحلیل مدل</h2>
+            <div class="result-title" id="predictionText"></div>
+
+            <div class="probability">
+                <p>احتمال عدم آریتمی: <strong id="normalPercent">0%</strong></p>
+                <div class="bar">
+                    <div class="fill" id="normalBar"></div>
+                </div>
+
+                <p>احتمال آریتمی: <strong id="arrhythmiaPercent">0%</strong></p>
+                <div class="bar">
+                    <div class="fill" id="arrhythmiaBar"></div>
+                </div>
+            </div>
+
+            <p class="disclaimer">
+                این نتیجه صرفاً خروجی یک مدل آموزشی یادگیری ماشین است
+                و برای تشخیص پزشکی یا تصمیم‌گیری درمانی معتبر نیست.
+            </p>
+        </div>
+    </section>
+</div>
+
+<section class="model-info">
+
+    <h2>مشخصات و ارزیابی مدل هوش مصنوعی</h2>
+
+    <p class="model-description">
+        این سامانه از الگوریتم Extra Trees Classifier برای تحلیل
+        داده‌ها و پیش‌بینی احتمال آریتمی قلبی استفاده می‌کند.
+        مدل با استفاده از مجموعه داده آموزشی آموزش داده شده است.
+    </p>
+
+    <div class="metrics-grid">
+
+        <div class="metric-card">
+            <span>دقت مدل (Accuracy)</span>
+            <strong>79.40%</strong>
+        </div>
+
+        <div class="metric-card">
+            <span>تعداد درخت‌ها</span>
+            <strong>150</strong>
+        </div>
+
+        <div class="metric-card">
+            <span>تعداد نمونه آزمون</span>
+            <strong>1000</strong>
+        </div>
+
+        <div class="metric-card">
+            <span>Precision کلاس 1</span>
+            <strong>77%</strong>
+        </div>
+
+        <div class="metric-card">
+            <span>Recall کلاس 1</span>
+            <strong>69%</strong>
+        </div>
+
+        <div class="metric-card">
+            <span>F1-Score کلاس 1</span>
+            <strong>73%</strong>
+        </div>
+
+    </div>
+
+    <h2>ماتریس درهم‌ریختگی (Confusion Matrix)</h2>
+
+    <p class="model-description">
+        این ماتریس تعداد پیش‌بینی‌های صحیح و اشتباه مدل را
+        در دو کلاس نشان می‌دهد.
+    </p>
+
+    
+<table>
+    <thead>
+        <tr>
+            <th>مقدار واقعی / پیش‌بینی</th>
+            <th>پیش‌بینی منفی</th>
+            <th>پیش‌بینی مثبت</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        <tr>
+            <th>واقعی منفی</th>
+            <td class="matrix-good">
+                TN = 517
+            </td>
+            <td class="matrix-bad">
+                FP = 81
+            </td>
+        </tr>
+
+        <tr>
+            <th>واقعی مثبت</th>
+            <td class="matrix-bad">
+                FN = 125
+            </td>
+            <td class="matrix-good">
+                TP = 277
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+    <h2 style="margin-top:30px;">گزارش عملکرد مدل</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>معیار</th>
+                <th>کلاس 0</th>
+                <th>کلاس 1</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr>
+                <th>Precision</th>
+                <td>0.81</td>
+                <td>0.77</td>
+            </tr>
+
+            <tr>
+                <th>Recall</th>
+                <td>0.86</td>
+                <td>0.69</td>
+            </tr>
+
+            <tr>
+                <th>F1-Score</th>
+                <td>0.83</td>
+                <td>0.73</td>
+            </tr>
+
+        </tbody>
+    </table>
+
+    <p class="disclaimer">
+        روش ارزیابی: تقسیم داده‌ها به مجموعه آموزش و آزمون با نسبت 80 به 20.
+        این مدل صرفاً با هدف آموزشی توسعه یافته و اعتبارسنجی بالینی نشده است.
+    </p>
+
+</section>
+
+<footer>
+    HeartGuard AI | پروژه آموزشی هوش مصنوعی و یادگیری ماشین
+</footer>
+
+<script>
+let session = null;
+
+async function loadModel() {
+    try {
+        session = await ort.InferenceSession.create("./heartguard_model.onnx");
+        document.getElementById("modelStatus").innerText =
+            "مدل هوش مصنوعی با موفقیت آماده شد";
+    } catch (error) {
+        document.getElementById("modelStatus").innerText =
+            "خطا در بارگذاری مدل";
+        console.error(error);
+    }
+}
+
+function fillSample() {
+    const sample = {
+        qt_interval: 423.802319787917,
+        t_wave_inversion: 0.5482252463157855,
+        lf_hf_ratio: 1.8276997128821848,
+        p_wave_amplitude: 0.1617842764314015,
+        blood_pressure_dia: 0.3371931466763335,
+        st_elevation: 0.1001614691445015
+    };
+
+    for (const key in sample) {
+        document.getElementById(key).value = sample[key];
+    }
+}
+
+async function predict() {
+    if (!session) {
+        alert("مدل هنوز بارگذاری نشده است.");
+        return;
+    }
+
+    const features = [
+        "qt_interval",
+        "t_wave_inversion",
+        "lf_hf_ratio",
+        "p_wave_amplitude",
+        "blood_pressure_dia",
+        "st_elevation"
+    ];
+
+    const values = features.map(id =>
+        Number(document.getElementById(id).value)
+    );
+
+    if (features.some(id => document.getElementById(id).value.trim() === "") ||
+        values.some(value => !Number.isFinite(value))) {
+        alert("لطفاً تمام فیلدها را با اعداد معتبر پر کنید.");
+        return;
+    }
+
+    try {
+        const tensor = new ort.Tensor(
+            "float32",
+            Float32Array.from(values),
+            [1, 6]
+        );
+
+        const inputName = session.inputNames[0];
+        const output = await session.run({
+            [inputName]: tensor
+        });
+
+        const prediction = output[session.outputNames[0]].data[0];
+        const probabilities = output[session.outputNames[1]].data;
+
+        const normal = Number(probabilities[0]) * 100;
+        const arrhythmia = Number(probabilities[1]) * 100;
+
+        document.getElementById("predictionText").innerText =
+            Number(prediction) === 1
+            ? "احتمال آریتمی شناسایی شد"
+            : "احتمال آریتمی شناسایی نشد";
+
+        document.getElementById("normalPercent").innerText =
+            normal.toFixed(1) + "%";
+
+        document.getElementById("arrhythmiaPercent").innerText =
+            arrhythmia.toFixed(1) + "%";
+
+        document.getElementById("normalBar").style.width =
+            normal + "%";
+
+        document.getElementById("arrhythmiaBar").style.width =
+            arrhythmia + "%";
+
+        document.getElementById("result").style.display = "block";
+
+    } catch (error) {
+        console.error(error);
+        alert("خطا در اجرای مدل. لطفاً دوباره تلاش کنید.");
+    }
+}
+
+loadModel();
+</script>
+
+</body>
+</html>
